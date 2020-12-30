@@ -54,6 +54,7 @@ REF_invkestatic
 -XX:-<option> 表示要关闭option选项
 -XX:<option>=<value> 将option的值设置为value
  */
+
 public class MyTest1 {
     public static void main(String[] args) {
 
@@ -114,6 +115,7 @@ bipush：表示将单字节（-128~127）的常量值推送至栈顶
 sipush：表示将一个短整型（-32768~32767）的常量值推送至栈顶
 i_const_1：将int 1推送至栈顶（1~5使用i_const_X助记符）
  */
+
 public class MyTest2 {
     public static void main(String[] args) {
         /*
@@ -176,6 +178,7 @@ bipush：表示将单字节（-128~127）的常量值推送至栈顶
 sipush：表示将一个短整型（-32768~32767）的常量值推送至栈顶
 i_const_1：将int 1推送至栈顶（1~5使用i_const_X助记符）
  */
+
 public class MyTest2 {
     public static void main(String[] args) {
         /*
