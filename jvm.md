@@ -176,7 +176,7 @@ class MyPenent2 {
 ldc表示将int，float或是String类型的常量值从常量池中推送至栈顶（表示将要用到）
 bipush：表示将单字节（-128~127）的常量值推送至栈顶
 sipush：表示将一个短整型（-32768~32767）的常量值推送至栈顶
-i_const_1：将int 1推送至栈顶（1~5使用i_const_X助记符）
+i_const_1：将int 1推送至栈顶（-1~5使用i_const_X助记符）
  */
 
 public class MyTest2 {
