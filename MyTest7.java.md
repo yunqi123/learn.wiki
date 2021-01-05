@@ -33,7 +33,7 @@ interface MyParent7 extends MyGrandPa {
     };
 }
 
-class MyChild7 implements MyParent5 {
+class MyChild7 implements MyParent7 {
     public static int b = 6;
     public static int c = 5;
 }
