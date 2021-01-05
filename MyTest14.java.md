@@ -32,6 +32,21 @@ public class MyTest14 {
             URL url = urls.nextElement();
             System.out.println(url);
         }
+
+        /*
+        sun.misc.Launcher$AppClassLoader@18b4aac2
+        自定义的类默认由系统类加载器加载
+         */
+        Class<?> clazz = MyTest14.class;
+        System.out.println(clazz.getClassLoader());
+
+        /*
+        null
+        核心的类默认由根类加载器加载
+        rt.jar包下的类由根类加载器加载
+         */
+        Class<?> clazz1 = String.class;
+        System.out.println(clazz1.getClassLoader());
     }
 }
 
