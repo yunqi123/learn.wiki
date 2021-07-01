@@ -147,7 +147,104 @@
          2）延迟队列
             订单系统发送订单到延迟队列，延迟队列30分钟后将消息发送给库存系统，让库存信息判断订单状态
 
- 1.rabbit未提供延迟队列的功能
-   可以使用 ttl+死信队列组合实现延迟队列的效果
-   延迟队列效果的实现：消费者监听的是死信队列
- 2.
+   1.rabbitmq未提供延迟队列的功能
+     可以使用 ttl+死信队列组合实现延迟队列的效果
+     延迟队列效果的实现：消费者监听的是死信队列
+
+
+七、日志与监控
+
+   1.rabbitmq的日志
+     1）默认存放路径：/var/log/rabbitmq/rabbit@XXXlog(XXX为主机名)
+
+   2.监控
+     1）web管控台的监控：默认端口15672
+     2）命令行命令 rabbitmqctl
+        rabbitmqctl list_queues
+        rabbitmqctl list_exchanges
+        rabbitmqctl list_users
+        rabbitmqctl list_connections
+        rabbitmqctl list_consumers
+        rabbitmqctl evenvironments 查看环境变量
+        rabbitmqctl list_queues name messages_unacknoledged 查看未被确认的队列
+        rabbitmq list_queues name memory 查看单个队列的内存使用情况
+        rabbitmq lsit_queues name message_ready 查看准备就绪的队列
+     3)
+
+
+八、消息追踪
+    在使用任何消息中间件的过程中，难免会出现某条消息异常丢失的情况。
+    对于rabbitmq而言：
+       1）可能是因为生产者或消费者与rabbitmq断开了连接，而他们与rabbitmq又采用了不同的确认机制
+       2）也有可能是因为交换器与队列之间不同的转发策略；甚至是交换器并没有与任何队列进行绑定，生产者又不感知或者没有采取相应的措施
+       3）另外rabbitmq本身的集群策略也可能导致消息的丢失
+
+    消息丢失后，就需要有一个较好的机制跟踪记录消息的投递，以此协助开发和运维人员进行问题的定位
+
+   1.rabbitmq中可以使用 Firehose 和 rabbitmq_tracing 插件功能来实现消息的跟踪
+     1）打开 race 会影响消息的写入功能，适当打开后请关闭。
+         rabbitmqctl trace_on: 开启 Firehose 的命令
+         rabbitmqctl trace_off: 关闭
+
+     2）firehose的机制是将生产者投递给rabbitmq的消息、rabbitmq投递给消费者的消息按照指定的格式发送到默认的交换机上。
+        这个默认的交换机的名称为amq.rabbitmq.trace，它是一个topic交换机。
+
+        发送到这个交换机上的消息的routingKey为publish。exchangename和deliver.queuename，其中exchangename和queuename为实际交换机和队列名称，
+        分别对应生产者投递到交换机的消息，和消费者从队列上获取的消息
+
+   2.rabbitmq_tracing
+     rabbitmq_tracing和 firehose在实现上如出一辙，只不过rabbitmq_tracing的方式比firehose的方式duo了一层GUI的包装，更容易使用和管理
+
+     启用插件：
+         rabbitmq-plugins enable rabbitmq_tracing
+
+
+九、rabbitmq的应用问题
+   1.消息可靠性保障（保障消息百分百发送成功）
+     消息补偿机制
+     1）生产者将业务数据存入数据库
+     2）生产者发送消息到q1
+     3）生产者延迟发送消息q3，此时消息和2）发送的消息相同
+     4）消费者监听q1，消费消息
+     5）消费者消费消息后，发送确认消息到q2
+     6）回调检查服务同时监听q2和q3
+        从q2收到确认消息后，将确认消息写入数据库
+        从q3收到延迟消息后，将延迟消息和数据库中的确认消息进行比对，如果延迟消息存在数据库中，说明此消息已被消费过；若延迟消息不存在，则说明消息没有被消费过
+     7）若消息没有被消费过，回调检查服务通过远程调用的方式调用Producer，重新发送消息
+     8）重复 2）到 7）
+     9）定时检查服务：若消息发送失败，且延迟消息也发送失败。定时检查业务数据 db 和 确认消息 db，数据是否一致。如果一致，说明所有消息都已被消费，
+        如果不一致，定时检查服务调用Producer，重新发送消息
+
+
+   2.消息幂等性保障（乐观锁的解决方案）（数据库的乐观锁）
+     幂等性：
+        一次或多次请求一个资源，对于资源本身应该具有同样的结果，也就是说，其任意多次执行对资源本身所产生的的影响与一次执行的影响相同。
+        在 mq 中，消费多条相同的消息，得到与消费消息一次相同的结果
+
+        例：买一个东西需花费500，客户端发送一条消息到 mq 去扣款，可能由于网络等原因，发了两条相同的扣款消息，则支付端收到两条消息后，应该扣500还是扣1000。
+            正常处理应该是扣500， 即消费多条相同的消息和消费一条消息得到的结果应该是一样的。
+     保障幂等性的方案：乐观锁机制
+
+       1）参照1的流程，发送端挂了后，由于没有回调消息，导致回调检查服务通知producer再次发送消息，q1可能会存在两条或多条相同的消息
+          id=1，money=500，version=1
+       2）consumer恢复后，将来可以收到两条一样的消息
+          收到第一条时，进行正常的处理，数据库存此次消费消息的版本号：update account set money=money-500， version=version+1 where version=1 and id=1；
+          执行完后，账户的钱-500，且version更新为2
+          收到第二次消息后，使用相同的sql，没有服务条件的数据，因此账户的钱不会发生变化
+
+          保证了多条一样的消息消费的结果和消息这个消息一次的结果一致
+
+          保证可靠性、幂等性有很多方案
+
+十、rabbitmq集群搭建
+      1）使用 haproxy 进行反向代理，作为对外访问的公共工具，生产者和消费者统一访问 haproxy，再由 haproxy 代理访问各个rabbitmq的节点
+      只有有rabbitmq的节点存活，就可以对外提供服务
+
+      2）每一个节点间使用镜像队列的方式进行同步节点的数据
+
+      3）镜像队列是基于普通的集群模式，然后再添加一些策略
+
+
+   1.确保mq正常运行
+     rabbitmqctl status
+   2.
