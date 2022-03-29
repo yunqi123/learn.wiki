@@ -1,0 +1,1 @@
+1. static方法被synchronized修饰时，锁定的是class对象
