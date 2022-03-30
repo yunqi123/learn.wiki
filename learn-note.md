@@ -68,3 +68,6 @@
       > * ReentrantReadWriteLock 是一个读写锁，读操作加读锁，可以并发读，写操作使用写锁，只能单线程写。
 
 内容来自https://blog.csdn.net/weixin_40910372/article/details/107726978
+
+同时可参考https://www.cnblogs.com/javaminer/p/3889023.html
+         https://juejin.cn/post/6844903600334831629
