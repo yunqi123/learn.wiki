@@ -7,7 +7,7 @@
 * 不管netty的程序是简单还是复杂，它服务端的整体编写代码的流程都是不变的
   > * Server类：定义两个事件循环组，创建ServerBootStrap，绑定到端口号上
   > * ServerInitializer类，添加netty内置或自定义的处理器。在特定事件发生的时候，处理器的特定方法就会被执行。如channelRead0:接收请求，进行业务处理后，将响应返回
-  > * 自定义handler类，复写netty所提供的事件回调方法
+  > * 自定义handler类，覆写netty所提供的事件回调方法
 * netty实现http的功能（web服务器），netty服务器端的构建过程
   > * Server类：定义两个事件循环组，创建ServerBootStrap，绑定到端口号上
   > * ServerInitializer类，添加netty内置或自定义的处理器。在特定事件发生的时候，处理器的特定方法就会被执行。如channelRead0
@@ -18,5 +18,3 @@
   > * client类：定义一个事件循环组，连接到特定ip和端口号的服务器上
   > * ClientInitializer类，添加netty内置或自定义的处理器。在特定事件发生的时候，处理器的特定方法就会被执行。如channelRead0:接收消息，进行业务处理后，返回消息
   > * 自定义client的handler类，复写netty所提供的事件回调方法
-
-
